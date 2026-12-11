@@ -1,0 +1,499 @@
+
+==============================================================================
+1. Load CSV with an explicit schema
+==============================================================================
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_no: integer (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date: string (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+
+[time] csv full count: 6.51 s
+CSV rows: 319,710
+
+--- Sample rows ---
++-------------+--------------------------------------------------+---------------------+---------------+---------------+------------------+
+|inspection_id|                                          dba_name|        facility_type|           risk|inspection_date|           results|
++-------------+--------------------------------------------------+---------------------+---------------+---------------+------------------+
+|      2647845|Hampton Inn and Suites Chicago Medical District UI|           Restaurant|Risk 2 (Medium)|     12/09/2026|              Pass|
+|      2647865|                         CHICAGO LATVIAN PRESCHOOL|Daycare (2 - 6 Years)|  Risk 1 (High)|     12/09/2026|Pass w/ Conditions|
+|      2647866|                                      MY FAIR LADY|              BANQUET|  Risk 1 (High)|     12/09/2026|              Pass|
+|      2647897|                                Churro Factory Inc|           Restaurant|Risk 2 (Medium)|     12/09/2026|              Pass|
+|      2647886|                          EL BUEN VALLE RESTAURANT|           Restaurant|  Risk 1 (High)|     12/09/2026|              Pass|
++-------------+--------------------------------------------------+---------------------+---------------+---------------+------------------+
+only showing top 5 rows
+
+Inspection date range: 2010-01-04 .. 2026-12-09
+
+==============================================================================
+2. Convert to Parquet partitioned by inspection_year (snappy)
+==============================================================================
+[time] write parquet partitioned by year (snappy): 11.06 s
+[time] write parquet flat (snappy): 5.34 s
+csv                                 341.4 MiB  (100.0% of CSV)
+parquet_partitioned_snappy          108.9 MiB  ( 31.9% of CSV)
+parquet_flat_snappy                  97.5 MiB  ( 28.6% of CSV)
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_no: integer (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date: string (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+ |-- inspection_dt: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+
+
+--- Rows per year partition ---
++---------------+-----+
+|inspection_year|count|
++---------------+-----+
+|           2010|18068|
+|           2011|18747|
+|           2012|18866|
+|           2013|20947|
+|           2014|21540|
+|           2015|20911|
+|           2016|22818|
+|           2017|21587|
+|           2018|17191|
+|           2019|19052|
+|           2020|15123|
+|           2021|15868|
+|           2022|16936|
+|           2023|18261|
+|           2024|19228|
+|           2025|19205|
+|           2026|15362|
++---------------+-----+
+
+
+==============================================================================
+3/4. Equivalent queries on CSV and Parquet (1 warm-up + median of 3 runs, fresh DataFrame each run)
+==============================================================================
+[Q1 outcomes per year] csv      median   2.23s runs ['2.45', '2.16', '2.23']
+
+--- PLAN: Q1 outcomes per year on csv ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- Sort (7)
+   +- Exchange (6)
+      +- HashAggregate (5)
+         +- Exchange (4)
+            +- HashAggregate (3)
+               +- Project (2)
+                  +- Scan csv  (1)
+
+
+(1) Scan csv 
+Output [2]: [inspection_date#378, results#380]
+Batched: false
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/raw/food_inspections.csv]
+ReadSchema: struct<inspection_date:string,results:string>
+
+(2) Project
+Output [2]: [results#380, year(cast(gettimestamp(inspection_date#378, MM/dd/yyyy, TimestampType, Some(Etc/UTC), false) as date)) AS inspection_year#422]
+Input [2]: [inspection_date#378, results#380]
+
+(3) HashAggregate
+Input [2]: [results#380, inspection_year#422]
+Keys [2]: [inspection_year#422, results#380]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#874L]
+Results [3]: [inspection_year#422, results#380, count#875L]
+
+(4) Exchange
+Input [3]: [inspection_year#422, results#380, count#875L]
+Arguments: hashpartitioning(inspection_year#422, results#380, 8), ENSURE_REQUIREMENTS, [plan_id=597]
+
+(5) HashAggregate
+Input [3]: [inspection_year#422, results#380, count#875L]
+Keys [2]: [inspection_year#422, results#380]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#461L]
+Results [3]: [inspection_year#422, results#380, count(1)#461L AS count#462L]
+
+(6) Exchange
+Input [3]: [inspection_year#422, results#380, count#462L]
+Arguments: rangepartitioning(inspection_year#422 ASC NULLS FIRST, results#380 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=600]
+
+(7) Sort
+Input [3]: [inspection_year#422, results#380, count#462L]
+Arguments: [inspection_year#422 ASC NULLS FIRST, results#380 ASC NULLS FIRST], true, 0
+
+(8) AdaptiveSparkPlan
+Output [3]: [inspection_year#422, results#380, count#462L]
+Arguments: isFinalPlan=false
+
+
+[Q1 outcomes per year] parquet  median   0.57s runs ['0.66', '0.57', '0.48']
+
+--- Q1 outcomes per year result ---
++---------------+--------------------+-----+
+|inspection_year|             results|count|
++---------------+--------------------+-----+
+|           2010|Business Not Located|   10|
+|           2010|                Fail| 4503|
+|           2010|     Out of Business|  676|
+|           2010|                Pass|11454|
+|           2010|  Pass w/ Conditions| 1425|
+|           2011|Business Not Located|   16|
+|           2011|                Fail| 4355|
+|           2011|     Out of Business| 1147|
+|           2011|                Pass|11713|
+|           2011|  Pass w/ Conditions| 1516|
+|           2012|Business Not Located|   11|
+|           2012|                Fail| 3642|
++---------------+--------------------+-----+
+only showing top 12 rows
+
+
+--- PLAN: Q1 outcomes per year on parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (7)
++- Sort (6)
+   +- Exchange (5)
+      +- HashAggregate (4)
+         +- Exchange (3)
+            +- HashAggregate (2)
+               +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [2]: [results#888, inspection_year#894]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections]
+ReadSchema: struct<results:string>
+
+(2) HashAggregate
+Input [2]: [results#888, inspection_year#894]
+Keys [2]: [inspection_year#894, results#888]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#1208L]
+Results [3]: [inspection_year#894, results#888, count#1209L]
+
+(3) Exchange
+Input [3]: [inspection_year#894, results#888, count#1209L]
+Arguments: hashpartitioning(inspection_year#894, results#888, 8), ENSURE_REQUIREMENTS, [plan_id=999]
+
+(4) HashAggregate
+Input [3]: [inspection_year#894, results#888, count#1209L]
+Keys [2]: [inspection_year#894, results#888]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#933L]
+Results [3]: [inspection_year#894, results#888, count(1)#933L AS count#934L]
+
+(5) Exchange
+Input [3]: [inspection_year#894, results#888, count#934L]
+Arguments: rangepartitioning(inspection_year#894 ASC NULLS FIRST, results#888 ASC NULLS FIRST, 8), ENSURE_REQUIREMENTS, [plan_id=1002]
+
+(6) Sort
+Input [3]: [inspection_year#894, results#888, count#934L]
+Arguments: [inspection_year#894 ASC NULLS FIRST, results#888 ASC NULLS FIRST], true, 0
+
+(7) AdaptiveSparkPlan
+Output [3]: [inspection_year#894, results#888, count#934L]
+Arguments: isFinalPlan=false
+
+
+[Q2 high-risk fail rate by facility type] csv      median   1.99s runs ['1.99', '1.92', '2.00']
+
+--- PLAN: Q2 high-risk fail rate by facility type on csv ---
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- TakeOrderedAndProject (8)
+   +- Filter (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan csv  (1)
+
+
+(1) Scan csv 
+Output [3]: [facility_type#1218, risk#1219, results#1226]
+Batched: false
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/raw/food_inspections.csv]
+PushedFilters: [IsNotNull(risk), EqualTo(risk,Risk 1 (High))]
+ReadSchema: struct<facility_type:string,risk:string,results:string>
+
+(2) Filter
+Input [3]: [facility_type#1218, risk#1219, results#1226]
+Condition : (isnotnull(risk#1219) AND (risk#1219 = Risk 1 (High)))
+
+(3) Project
+Output [2]: [facility_type#1218, results#1226]
+Input [3]: [facility_type#1218, risk#1219, results#1226]
+
+(4) HashAggregate
+Input [2]: [facility_type#1218, results#1226]
+Keys [1]: [facility_type#1218]
+Functions [2]: [partial_count(1), partial_avg(cast((results#1226 = Fail) as int))]
+Aggregate Attributes [3]: [count#1766L, sum#1767, count#1768L]
+Results [4]: [facility_type#1218, count#1769L, sum#1770, count#1771L]
+
+(5) Exchange
+Input [4]: [facility_type#1218, count#1769L, sum#1770, count#1771L]
+Arguments: hashpartitioning(facility_type#1218, 8), ENSURE_REQUIREMENTS, [plan_id=1306]
+
+(6) HashAggregate
+Input [4]: [facility_type#1218, count#1769L, sum#1770, count#1771L]
+Keys [1]: [facility_type#1218]
+Functions [2]: [count(1), avg(cast((results#1226 = Fail) as int))]
+Aggregate Attributes [2]: [count(1)#1307L, avg(cast((results#1226 = Fail) as int))#1309]
+Results [3]: [facility_type#1218, count(1)#1307L AS inspections#1308L, round((avg(cast((results#1226 = Fail) as int))#1309 * 100.0), 2) AS fail_pct#1310]
+
+(7) Filter
+Input [3]: [facility_type#1218, inspections#1308L, fail_pct#1310]
+Condition : (inspections#1308L >= 500)
+
+(8) TakeOrderedAndProject
+Input [3]: [facility_type#1218, inspections#1308L, fail_pct#1310]
+Arguments: 10, [fail_pct#1310 DESC NULLS LAST], [facility_type#1218, inspections#1308L, fail_pct#1310]
+
+(9) AdaptiveSparkPlan
+Output [3]: [facility_type#1218, inspections#1308L, fail_pct#1310]
+Arguments: isFinalPlan=false
+
+
+[Q2 high-risk fail rate by facility type] parquet  median   0.61s runs ['0.61', '0.67', '0.55']
+
+--- Q2 high-risk fail rate by facility type result ---
++-------------------------------+-----------+--------+
+|                  facility_type|inspections|fail_pct|
++-------------------------------+-----------+--------+
+|                 Long Term Care|       2459|   23.22|
+|                         Bakery|       2046|   22.29|
+|                         School|      18394|   21.98|
+|             Daycare Combo 1586|        625|   21.92|
+|                  Grocery Store|      12747|   20.55|
+|          Daycare (2 - 6 Years)|       3257|   19.56|
+|                     Restaurant|     177572|   18.89|
+|Daycare Above and Under 2 Years|       4191|   18.64|
+|                   Golden Diner|        890|   17.19|
+|   Children's Services Facility|       7952|   16.84|
++-------------------------------+-----------+--------+
+
+
+--- PLAN: Q2 high-risk fail rate by facility type on parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (9)
++- TakeOrderedAndProject (8)
+   +- Filter (7)
+      +- HashAggregate (6)
+         +- Exchange (5)
+            +- HashAggregate (4)
+               +- Project (3)
+                  +- Filter (2)
+                     +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [4]: [facility_type#1776, risk#1777, results#1784, inspection_year#1790]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections]
+PushedFilters: [IsNotNull(risk), EqualTo(risk,Risk 1 (High))]
+ReadSchema: struct<facility_type:string,risk:string,results:string>
+
+(2) Filter
+Input [4]: [facility_type#1776, risk#1777, results#1784, inspection_year#1790]
+Condition : (isnotnull(risk#1777) AND (risk#1777 = Risk 1 (High)))
+
+(3) Project
+Output [2]: [facility_type#1776, results#1784]
+Input [4]: [facility_type#1776, risk#1777, results#1784, inspection_year#1790]
+
+(4) HashAggregate
+Input [2]: [facility_type#1776, results#1784]
+Keys [1]: [facility_type#1776]
+Functions [2]: [partial_count(1), partial_avg(cast((results#1784 = Fail) as int))]
+Aggregate Attributes [3]: [count#2146L, sum#2147, count#2148L]
+Results [4]: [facility_type#1776, count#2149L, sum#2150, count#2151L]
+
+(5) Exchange
+Input [4]: [facility_type#1776, count#2149L, sum#2150, count#2151L]
+Arguments: hashpartitioning(facility_type#1776, 8), ENSURE_REQUIREMENTS, [plan_id=1717]
+
+(6) HashAggregate
+Input [4]: [facility_type#1776, count#2149L, sum#2150, count#2151L]
+Keys [1]: [facility_type#1776]
+Functions [2]: [count(1), avg(cast((results#1784 = Fail) as int))]
+Aggregate Attributes [2]: [count(1)#1830L, avg(cast((results#1784 = Fail) as int))#1832]
+Results [3]: [facility_type#1776, count(1)#1830L AS inspections#1831L, round((avg(cast((results#1784 = Fail) as int))#1832 * 100.0), 2) AS fail_pct#1833]
+
+(7) Filter
+Input [3]: [facility_type#1776, inspections#1831L, fail_pct#1833]
+Condition : (inspections#1831L >= 500)
+
+(8) TakeOrderedAndProject
+Input [3]: [facility_type#1776, inspections#1831L, fail_pct#1833]
+Arguments: 10, [fail_pct#1833 DESC NULLS LAST], [facility_type#1776, inspections#1831L, fail_pct#1833]
+
+(9) AdaptiveSparkPlan
+Output [3]: [facility_type#1776, inspections#1831L, fail_pct#1833]
+Arguments: isFinalPlan=false
+
+
+[Q3 2024 failures by zip] csv      median   1.90s runs ['1.90', '1.87', '1.91']
+
+--- PLAN: Q3 2024 failures by zip on csv ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- HashAggregate (6)
+      +- Exchange (5)
+         +- HashAggregate (4)
+            +- Project (3)
+               +- Filter (2)
+                  +- Scan csv  (1)
+
+
+(1) Scan csv 
+Output [3]: [zip#2169, inspection_date#2170, results#2172]
+Batched: false
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/raw/food_inspections.csv]
+PushedFilters: [IsNotNull(results), EqualTo(results,Fail)]
+ReadSchema: struct<zip:string,inspection_date:string,results:string>
+
+(2) Filter
+Input [3]: [zip#2169, inspection_date#2170, results#2172]
+Condition : ((isnotnull(results#2172) AND (year(cast(gettimestamp(inspection_date#2170, MM/dd/yyyy, TimestampType, Some(Etc/UTC), false) as date)) = 2024)) AND (results#2172 = Fail))
+
+(3) Project
+Output [1]: [zip#2169]
+Input [3]: [zip#2169, inspection_date#2170, results#2172]
+
+(4) HashAggregate
+Input [1]: [zip#2169]
+Keys [1]: [zip#2169]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#2665L]
+Results [2]: [zip#2169, count#2666L]
+
+(5) Exchange
+Input [2]: [zip#2169, count#2666L]
+Arguments: hashpartitioning(zip#2169, 8), ENSURE_REQUIREMENTS, [plan_id=1975]
+
+(6) HashAggregate
+Input [2]: [zip#2169, count#2666L]
+Keys [1]: [zip#2169]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#2253L]
+Results [2]: [zip#2169, count(1)#2253L AS count#2254L]
+
+(7) TakeOrderedAndProject
+Input [2]: [zip#2169, count#2254L]
+Arguments: 10, [count#2254L DESC NULLS LAST], [zip#2169, count#2254L]
+
+(8) AdaptiveSparkPlan
+Output [2]: [zip#2169, count#2254L]
+Arguments: isFinalPlan=false
+
+
+[Q3 2024 failures by zip] parquet  median   0.24s runs ['0.24', '0.24', '0.27']
+
+--- Q3 2024 failures by zip result ---
++-----+-----+
+|  zip|count|
++-----+-----+
+|60616|  208|
+|60622|  147|
+|60620|  144|
+|60614|  144|
+|60625|  141|
+|60654|  135|
+|60608|  125|
+|60617|  115|
+|60639|  114|
+|60611|  109|
++-----+-----+
+
+
+--- PLAN: Q3 2024 failures by zip on parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (8)
++- TakeOrderedAndProject (7)
+   +- HashAggregate (6)
+      +- Exchange (5)
+         +- HashAggregate (4)
+            +- Project (3)
+               +- Filter (2)
+                  +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [zip#2676, results#2679, inspection_year#2685]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections]
+PartitionFilters: [isnotnull(inspection_year#2685), (inspection_year#2685 = 2024)]
+PushedFilters: [IsNotNull(results), EqualTo(results,Fail)]
+ReadSchema: struct<zip:string,results:string>
+
+(2) Filter
+Input [3]: [zip#2676, results#2679, inspection_year#2685]
+Condition : (isnotnull(results#2679) AND (results#2679 = Fail))
+
+(3) Project
+Output [1]: [zip#2676]
+Input [3]: [zip#2676, results#2679, inspection_year#2685]
+
+(4) HashAggregate
+Input [1]: [zip#2676]
+Keys [1]: [zip#2676]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#2991L]
+Results [2]: [zip#2676, count#2992L]
+
+(5) Exchange
+Input [2]: [zip#2676, count#2992L]
+Arguments: hashpartitioning(zip#2676, 8), ENSURE_REQUIREMENTS, [plan_id=2326]
+
+(6) HashAggregate
+Input [2]: [zip#2676, count#2992L]
+Keys [1]: [zip#2676]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#2725L]
+Results [2]: [zip#2676, count(1)#2725L AS count#2726L]
+
+(7) TakeOrderedAndProject
+Input [2]: [zip#2676, count#2726L]
+Arguments: 10, [count#2726L DESC NULLS LAST], [zip#2676, count#2726L]
+
+(8) AdaptiveSparkPlan
+Output [2]: [zip#2676, count#2726L]
+Arguments: isFinalPlan=false
+
+
+
+==============================================================================
+5. Parquet compression codecs (same data, flat layout, 4 files)
+==============================================================================
+uncompressed  size    278.0 MiB  write   3.90s  scan(median)  2.40s
+snappy        size     97.5 MiB  write   4.54s  scan(median)  2.39s
+gzip          size     55.9 MiB  write  12.34s  scan(median)  2.68s
+zstd          size     49.3 MiB  write   3.63s  scan(median)  2.26s

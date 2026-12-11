@@ -1,0 +1,303 @@
+
+==============================================================================
+KPIs
+==============================================================================
+KPI definitions (only Pass / Pass w/ Conditions / Fail inspections):
+  K1 pass rate              = (Pass + Pass w/ Conditions) / inspections
+  K2 fail rate by risk      = Fail / inspections, per risk level
+  K3 avg violations         = mean violations cited per inspection (and per failed one)
+  K4 re-inspection pass rate= share of re-inspections that do not fail
+  K5 complaint vs canvass   = fail rate of complaint-driven vs routine canvass inspections
+  K6 repeat-failure share   = % of establishments with >= 3 failed inspections
+
+--- kpi_summary ---
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+|inspections|establishments|pass_rate_pct|fail_rate_pct|conditional_pass_pct|avg_violations_per_inspection|avg_violations_failed|reinspection_pass_rate_pct|complaint_fail_rate_pct|canvass_fail_rate_pct|
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+|274366     |44121         |77.57        |22.43        |17.24               |3.75                         |6.25                 |90.22                     |29.95                  |22.63                |
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+
+
+--- kpi_fail_rate_by_risk ---
++----------+-----------+--------+--------+--------+--------------+
+|risk_level|inspections|pass_pct|cond_pct|fail_pct|avg_violations|
++----------+-----------+--------+--------+--------+--------------+
+|High      |208754     |60.54   |17.62   |21.84   |3.92          |
+|Medium    |47781      |59.9    |17.59   |22.51   |3.44          |
+|Low       |17789      |59.17   |11.8    |29.03   |2.64          |
+|Unknown   |36         |38.89   |0.0     |61.11   |0.19          |
+|All       |6          |16.67   |0.0     |83.33   |0.0           |
++----------+-----------+--------+--------+--------+--------------+
+
+
+--- kpi_repeat_failures ---
++--------------+----------------+------------------+----------------+
+|establishments|with_3plus_fails|repeat_failure_pct|never_failed_pct|
++--------------+----------------+------------------+----------------+
+|49468         |7804            |15.78             |47.44           |
++--------------+----------------+------------------+----------------+
+
+
+--- kpi_by_year ---
++---------------+-----------+-------------+-------------+--------+
+|inspection_year|inspections|pass_rate_pct|fail_rate_pct|cond_pct|
++---------------+-----------+-------------+-------------+--------+
+|2010           |17382      |74.09        |25.91        |8.2     |
+|2011           |17584      |75.23        |24.77        |8.62    |
+|2012           |16018      |77.26        |22.74        |9.56    |
+|2013           |17068      |80.38        |19.62        |10.28   |
+|2014           |18621      |80.03        |19.97        |12.4    |
+|2015           |17892      |79.84        |20.16        |12.06   |
+|2016           |19860      |78.36        |21.64        |13.26   |
+|2017           |18499      |77.72        |22.28        |11.56   |
+|2018           |14849      |77.66        |22.34        |34.75   |
+|2019           |16121      |77.59        |22.41        |49.26   |
+|2020           |12600      |76.71        |23.29        |31.18   |
+|2021           |13139      |76.9         |23.1         |24.24   |
+|2022           |14286      |75.12        |24.88        |17.52   |
+|2023           |15413      |75.12        |24.88        |15.27   |
+|2024           |15995      |78.24        |21.76        |16.29   |
+|2025           |16060      |78.89        |21.11        |14.2    |
+|2026           |12979      |78.54        |21.46        |14.34   |
++---------------+-----------+-------------+-------------+--------+
+
+
+==============================================================================
+Outcomes by time, risk, facility type, location
+==============================================================================
+
+--- outcomes_by_month_avg ---
++----------------+-----------------+---------------+
+|inspection_month|avg_fail_rate_pct|avg_inspections|
++----------------+-----------------+---------------+
+|1               |22.3             |1285.0         |
+|2               |22.44            |1193.0         |
+|3               |22.04            |1464.0         |
+|4               |22.28            |1425.0         |
+|5               |21.98            |1501.0         |
+|6               |22.64            |1446.0         |
+|7               |22.98            |1235.0         |
+|8               |23.92            |1418.0         |
+|9               |23.29            |1428.0         |
+|10              |22.68            |1476.0         |
+|11              |21.1             |1262.0         |
+|12              |19.73            |1134.0         |
++----------------+-----------------+---------------+
+
+
+--- outcomes_by_weekday ---
++-------+---+-----------+--------+
+|weekday|d  |inspections|fail_pct|
++-------+---+-----------+--------+
+|Sun    |1  |12         |25.0    |
+|Mon    |2  |45959      |22.95   |
+|Tue    |3  |62416      |23.15   |
+|Wed    |4  |52125      |21.86   |
+|Thu    |5  |61064      |22.64   |
+|Fri    |6  |52675      |21.44   |
+|Sat    |7  |115        |23.48   |
++-------+---+-----------+--------+
+
+
+--- outcomes_by_facility_type ---
++-------------------------------+-----------+--------+--------------+
+|facility_type                  |inspections|fail_pct|avg_violations|
++-------------------------------+-----------+--------+--------------+
+|Liquor                         |1177       |36.79   |2.63          |
+|Mobile Food Preparer           |1199       |27.69   |2.12          |
+|Grocery Store                  |33024      |26.09   |3.98          |
+|Long Term Care                 |2318       |24.63   |4.03          |
+|Bakery                         |3950       |24.61   |4.29          |
+|School                         |19348      |22.34   |2.82          |
+|Daycare (2 - 6 Years)          |2866       |22.33   |2.53          |
+|Restaurant                     |186458     |21.7    |3.99          |
+|Daycare Above And Under 2 Years|3912       |19.99   |2.79          |
+|Catering                       |1573       |18.63   |3.31          |
+|Children's Services Facility   |7405       |18.14   |2.38          |
++-------------------------------+-----------+--------+--------------+
+
+
+--- outcomes_by_inspection_type ---
++------------------------+-----------+--------+
+|inspection_type_group   |inspections|fail_pct|
++------------------------+-----------+--------+
+|Canvass                 |133403     |22.63   |
+|Re-inspection           |60895      |9.78    |
+|Complaint               |38264      |29.95   |
+|License                 |38192      |34.33   |
+|Other                   |2598       |21.56   |
+|Suspected Food Poisoning|1013       |26.16   |
+|Unknown                 |1          |0.0     |
++------------------------+-----------+--------+
+
+
+--- outcomes_by_zip_top ---
++-----+-----------+--------+--------+---------+
+|zip  |inspections|fail_pct|lat     |lon      |
++-----+-----------+--------+--------+---------+
+|60619|5384       |29.72   |41.7483 |-87.60903|
+|60628|4908       |28.36   |41.69591|-87.62695|
+|60620|5218       |28.25   |41.74363|-87.65255|
+|60651|3824       |28.19   |41.89967|-87.739  |
+|60636|3115       |27.87   |41.77552|-87.67023|
+|60621|2359       |27.64   |41.77422|-87.64116|
+|60644|3300       |27.15   |41.88004|-87.75735|
+|60624|2879       |27.06   |41.87631|-87.72126|
+|60639|7259       |26.57   |41.92099|-87.7545 |
+|60623|6389       |26.37   |41.84788|-87.71532|
++-----+-----------+--------+--------+---------+
+
+
+--- outcomes_by_zip_bottom ---
++-----+-----------+--------+--------+---------+
+|zip  |inspections|fail_pct|lat     |lon      |
++-----+-----------+--------+--------+---------+
+|60666|3884       |12.49   |42.00837|-87.90684|
+|60606|4288       |14.18   |41.88147|-87.636  |
+|60638|3801       |14.55   |41.78911|-87.76377|
+|60601|4647       |15.09   |41.88584|-87.62547|
+|60604|1681       |15.47   |41.87819|-87.62855|
+|60661|3664       |16.73   |41.88204|-87.64271|
+|60652|2420       |16.98   |41.746  |-87.71775|
+|60603|2591       |17.25   |41.88056|-87.62815|
+|60611|9017       |17.31   |41.89438|-87.62248|
+|60655|1223       |17.42   |41.69712|-87.70396|
++-----+-----------+--------+--------+---------+
+
+
+--- outcomes_by_zip_all ---
++-----+-----------+--------+--------+---------+
+|zip  |inspections|fail_pct|lat     |lon      |
++-----+-----------+--------+--------+---------+
+|60632|6684       |23.38   |41.80694|-87.70935|
+|60629|5292       |21.41   |41.77821|-87.71054|
+|60647|9727       |23.68   |41.9204 |-87.69867|
+|60643|3949       |21.98   |41.70261|-87.66779|
+|60617|5511       |25.69   |41.72544|-87.55936|
++-----+-----------+--------+--------+---------+
+only showing top 5 rows
+
+
+--- outcome_mix_by_risk_type ---
++----------+---------------------+-----------+--------+
+|risk_level|inspection_type_group|inspections|fail_pct|
++----------+---------------------+-----------+--------+
+|High      |Canvass              |109511     |22.89   |
+|High      |Complaint            |26604      |29.72   |
+|High      |License              |23656      |32.23   |
+|High      |Re-inspection        |46219      |9.57    |
+|Low       |Canvass              |4299       |26.15   |
+|Low       |Complaint            |1862       |41.46   |
+|Low       |License              |6921       |37.54   |
+|Low       |Re-inspection        |4444       |12.56   |
+|Medium    |Canvass              |19592      |20.4    |
+|Medium    |Complaint            |9784       |28.4    |
+|Medium    |License              |7595       |37.81   |
+|Medium    |Re-inspection        |10232      |9.49    |
++----------+---------------------+-----------+--------+
+
+
+==============================================================================
+Violations
+==============================================================================
+
+--- top_violations_current_code ---
++----------------+---------------------------------------------------------------------------------------------+-----------+-----------------+-------------------------+
+|violation_number|violation_title                                                                              |occurrences|inspections_cited|pct_in_failed_inspections|
++----------------+---------------------------------------------------------------------------------------------+-----------+-----------------+-------------------------+
+|55              |PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN                                            |86598      |58249            |32.67                    |
+|47              |FOOD & NON-FOOD CONTACT SURFACES CLEANABLE, PROPERLY DESIGNED, CONSTRUCTED & USED            |39855      |30778            |31.77                    |
+|49              |NON-FOOD/FOOD CONTACT SURFACES CLEAN                                                         |31433      |29124            |33.72                    |
+|10              |ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE                                  |28929      |23066            |51.56                    |
+|51              |PLUMBING INSTALLED; PROPER BACKFLOW DEVICES                                                  |28889      |26662            |32.6                     |
+|56              |ADEQUATE VENTILATION & LIGHTING; DESIGNATED AREAS USED                                       |25098      |21995            |32.96                    |
+|38              |INSECTS, RODENTS, & ANIMALS NOT PRESENT                                                      |23999      |20685            |68.36                    |
+|58              |ALLERGEN TRAINING AS REQUIRED                                                                |20600      |20596            |28.88                    |
+|5               |PROCEDURES FOR RESPONDING TO VOMITING AND DIARRHEAL EVENTS                                   |19331      |19327            |34.37                    |
+|3               |MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLOYEE; KNOWLEDGE, RESPONSIBILITIES AND REPORTING|18526      |18523            |35.3                     |
+|53              |TOILET FACILITIES: PROPERLY CONSTRUCTED, SUPPLIED, & CLEANED                                 |17501      |16423            |34.22                    |
+|57              |ALL FOOD EMPLOYEES HAVE FOOD HANDLER TRAINING                                                |15588      |15585            |35.66                    |
+|37              |FOOD PROPERLY LABELED; ORIGINAL CONTAINER                                                    |14092      |13542            |33.42                    |
+|39              |CONTAMINATION PREVENTED DURING FOOD PREPARATION, STORAGE & DISPLAY                           |12106      |11357            |36.76                    |
+|2               |CITY OF CHICAGO FOOD SERVICE SANITATION CERTIFICATE                                          |11035      |11024            |46.19                    |
++----------------+---------------------------------------------------------------------------------------------+-----------+-----------------+-------------------------+
+
+
+--- top_violations_old_code ---
++----------------+--------------------------------------------------------------------------------------------------------------------------------------+-----------+-------------------------+
+|violation_number|violation_title                                                                                                                       |occurrences|pct_in_failed_inspections|
++----------------+--------------------------------------------------------------------------------------------------------------------------------------+-----------+-------------------------+
+|34              |FLOORS: CONSTRUCTED PER CODE, CLEANED, GOOD REPAIR, COVING INSTALLED, DUST-LESS CLEANING METHODS USED                                 |71549      |27.07                    |
+|35              |WALLS, CEILINGS, ATTACHED EQUIPMENT CONSTRUCTED PER CODE: GOOD REPAIR, SURFACES CLEAN AND DUST-LESS CLEANING METHODS                  |64551      |28.28                    |
+|33              |FOOD AND NON-FOOD CONTACT EQUIPMENT UTENSILS CLEAN, FREE OF ABRASIVE DETERGENTS                                                       |62676      |26.24                    |
+|32              |FOOD AND NON-FOOD CONTACT SURFACES PROPERLY DESIGNED, CONSTRUCTED AND MAINTAINED                                                      |54641      |27.49                    |
+|38              |VENTILATION: ROOMS AND EQUIPMENT VENTED AS REQUIRED: PLUMBING: INSTALLED AND MAINTAINED                                               |53982      |28.77                    |
+|41              |PREMISES MAINTAINED FREE OF LITTER, UNNECESSARY ARTICLES, CLEANING  EQUIPMENT PROPERLY STORED                                         |33172      |32.16                    |
+|36              |LIGHTING: REQUIRED MINIMUM FOOT-CANDLES OF LIGHT PROVIDED, FIXTURES SHIELDED                                                          |25531      |30.3                     |
+|18              |NO EVIDENCE OF RODENT OR INSECT OUTER OPENINGS PROTECTED/RODENT PROOFED, A WRITTEN LOG SHALL BE MAINTAINED AVAILABLE TO THE INSPECTORS|16856      |97.48                    |
+|30              |FOOD IN ORIGINAL CONTAINER, PROPERLY LABELED: CUSTOMER ADVISORY POSTED AS NEEDED                                                      |16236      |25.97                    |
+|40              |REFRIGERATION AND METAL STEM THERMOMETERS PROVIDED AND CONSPICUOUS                                                                    |14919      |31.01                    |
++----------------+--------------------------------------------------------------------------------------------------------------------------------------+-----------+-------------------------+
+
+
+--- violations_most_linked_to_fail ---
++----------------+-----------------------------------------------------------------------+-----------------+-------------------------+
+|violation_number|violation_title                                                        |inspections_cited|pct_in_failed_inspections|
++----------------+-----------------------------------------------------------------------+-----------------+-------------------------+
+|60              |PREVIOUS CORE VIOLATION CORRECTED                                      |6633             |76.04                    |
+|48              |WAREWASHING FACILITIES: INSTALLED, MAINTAINED & USED; TEST STRIPS      |8424             |68.71                    |
+|38              |INSECTS, RODENTS, & ANIMALS NOT PRESENT                                |20685            |68.36                    |
+|54              |GARBAGE & REFUSE PROPERLY DISPOSED; FACILITIES MAINTAINED              |6147             |62.28                    |
+|52              |SEWAGE & WASTE WATER PROPERLY DISPOSED                                 |2359             |57.27                    |
+|33              |PROPER COOLING METHODS USED; ADEQUATE EQUIPMENT FOR TEMPERATURE CONTROL|4744             |54.01                    |
+|10              |ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AND ACCESSIBLE            |23066            |51.56                    |
+|1               |PERSON IN CHARGE PRESENT, DEMONSTRATES KNOWLEDGE, AND PERFORMS DUTIES  |5284             |51.15                    |
+|16              |FOOD-CONTACT SURFACES: CLEANED & SANITIZED                             |9000             |50.2                     |
+|25              |CONSUMER ADVISORY PROVIDED FOR RAW/UNDERCOOKED FOOD                    |5910             |48.68                    |
++----------------+-----------------------------------------------------------------------+-----------------+-------------------------+
+
+
+--- violation_count_vs_result ---
++----------+-----------+--------+
+|violations|inspections|fail_pct|
++----------+-----------+--------+
+|00        |20761      |3.51    |
+|01        |15500      |8.48    |
+|02        |15956      |11.66   |
+|03        |14316      |17.04   |
+|04        |12147      |22.47   |
+|05        |9633       |28.55   |
+|06        |7846       |31.21   |
+|07        |6174       |37.88   |
+|08        |4886       |42.9    |
+|09        |3742       |48.08   |
+|10+       |12185      |61.55   |
++----------+-----------+--------+
+
+
+--- violation_pairs_in_failures ---
++---+---+------------------+
+|v1 |v2 |failed_inspections|
++---+---+------------------+
+|38 |55 |9651              |
+|49 |55 |8282              |
+|47 |55 |7240              |
+|10 |55 |6984              |
+|51 |55 |6163              |
+|38 |49 |5920              |
+|55 |56 |5638              |
+|10 |38 |4954              |
+|38 |47 |4947              |
+|47 |49 |4869              |
++---+---+------------------+
+
+
+--- fail_after_fail ---
++------------------+-----------+-------------+
+|prev_result       |inspections|next_fail_pct|
++------------------+-----------+-------------+
+|Fail              |59789      |11.72        |
+|Pass              |131182     |22.37        |
+|Pass w/ Conditions|38527      |26.51        |
++------------------+-----------+-------------+
+

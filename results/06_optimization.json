@@ -1,0 +1,23 @@
+{
+  "results": {
+    "partition_pruning": {
+      "flat_nopushdown_s": 1.008,
+      "flat_s": 0.461,
+      "partitioned_parquet_s": 0.373,
+      "partitioned_delta_s": 0.893
+    },
+    "caching": {
+      "no_cache_s": 5.013,
+      "cache_fill_s": 1.323,
+      "cached_s": 0.546
+    },
+    "broadcast_join": {
+      "sort_merge_s": 1.586,
+      "broadcast_s": 1.066
+    },
+    "shuffle_partitions": {
+      "p200_s": 1.548,
+      "p8_s": 0.744
+    }
+  }
+}

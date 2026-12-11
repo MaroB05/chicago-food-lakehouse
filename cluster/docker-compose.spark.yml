@@ -1,0 +1,50 @@
+services:
+  spark-master:
+    build:
+      context: ./spark
+      dockerfile: Dockerfile
+    image: course-spark:3.5.7-hadoop3.2.1
+    container_name: spark-master
+    hostname: spark-master
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.master.Master
+      - --host
+      - spark-master
+      - --port
+      - "7077"
+      - --webui-port
+      - "8080"
+    ports:
+      - "8080:8080"
+      - "7077:7077"
+    networks:
+      - default
+    restart: unless-stopped
+ 
+  spark-worker-1:
+    image: course-spark:3.5.7-hadoop3.2.1
+    container_name: spark-worker-1
+    hostname: spark-worker-1
+    command:
+      - /opt/spark/bin/spark-class
+      - org.apache.spark.deploy.worker.Worker
+      - spark://spark-master:7077
+      - --cores
+      - "1"
+      - --memory
+      - 1g
+      - --webui-port
+      - "8081"
+    depends_on:
+      - spark-master
+    ports:
+      - "8081:8081"
+    networks:
+      - default
+    restart: unless-stopped
+ 
+networks:
+  default:
+    external: true
+    name: docker-hadoop_default

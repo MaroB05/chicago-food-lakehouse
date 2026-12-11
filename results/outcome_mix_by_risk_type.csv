@@ -1,0 +1,13 @@
+risk_level,inspection_type_group,inspections,fail_pct
+High,Canvass,109511,22.89
+High,Complaint,26604,29.72
+High,License,23656,32.23
+High,Re-inspection,46219,9.57
+Low,Canvass,4299,26.15
+Low,Complaint,1862,41.46
+Low,License,6921,37.54
+Low,Re-inspection,4444,12.56
+Medium,Canvass,19592,20.4
+Medium,Complaint,9784,28.4
+Medium,License,7595,37.81
+Medium,Re-inspection,10232,9.49

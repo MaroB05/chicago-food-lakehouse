@@ -1,0 +1,13 @@
+rule,severity,failed_records,total_records,failed_pct,checked_at
+inspection_id_missing,critical,20,320240,0.006,2026-12-11 19:24:21.633000
+inspection_date_invalid,critical,40,320240,0.012,2026-12-11 19:24:21.633000
+result_invalid,critical,20,320240,0.006,2026-12-11 19:24:21.633000
+dba_name_missing,critical,20,320240,0.006,2026-12-11 19:24:21.633000
+license_missing_or_zero,warning,865,320240,0.27,2026-12-11 19:24:21.633000
+zip_missing_or_invalid,warning,72,320240,0.022,2026-12-11 19:24:21.633000
+geo_missing_or_outside_chicago,warning,1066,320240,0.333,2026-12-11 19:24:21.633000
+risk_unknown,warning,90,320240,0.028,2026-12-11 19:24:21.633000
+facility_type_unknown,warning,5365,320240,1.675,2026-12-11 19:24:21.633000
+violation_unparsed,warning,0,320240,0.0,2026-12-11 19:24:21.633000
+duplicate_inspection_id_rows,dedup,529,320240,0.165,2026-12-11 19:24:21.633000
+exact_duplicate_rows,dedup,300,320240,0.094,2026-12-11 19:24:21.633000

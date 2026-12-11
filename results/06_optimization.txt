@@ -1,0 +1,639 @@
+
+==============================================================================
+A. Partition pruning: 2024 inspections by result, incl. longest violation text
+==============================================================================
+[time] flat parquet, row-group filter pushdown OFF: median 1.01s  runs ['1.01', '1.03', '0.96']
+
+--- PLAN: flat parquet, pushdown off (note: no PushedFilters) ---
+== Physical Plan ==
+AdaptiveSparkPlan (7)
++- HashAggregate (6)
+   +- Exchange (5)
+      +- HashAggregate (4)
+         +- Project (3)
+            +- Filter (2)
+               +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [results#12, violations#13, inspection_year#18]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections_flat]
+PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2024)]
+ReadSchema: struct<results:string,violations:string,inspection_year:int>
+
+(2) Filter
+Input [3]: [results#12, violations#13, inspection_year#18]
+Condition : (isnotnull(inspection_year#18) AND (inspection_year#18 = 2024))
+
+(3) Project
+Output [2]: [results#12, violations#13]
+Input [3]: [results#12, violations#13, inspection_year#18]
+
+(4) HashAggregate
+Input [2]: [results#12, violations#13]
+Keys [1]: [results#12]
+Functions [2]: [partial_count(1), partial_max(length(violations#13))]
+Aggregate Attributes [2]: [count#349L, max#350]
+Results [3]: [results#12, count#351L, max#352]
+
+(5) Exchange
+Input [3]: [results#12, count#351L, max#352]
+Arguments: hashpartitioning(results#12, 8), ENSURE_REQUIREMENTS, [plan_id=243]
+
+(6) HashAggregate
+Input [3]: [results#12, count#351L, max#352]
+Keys [1]: [results#12]
+Functions [2]: [count(1), max(length(violations#13))]
+Aggregate Attributes [2]: [count(1)#58L, max(length(violations#13))#60]
+Results [3]: [results#12, count(1)#58L AS n#59L, max(length(violations#13))#60 AS max_len#61]
+
+(7) AdaptiveSparkPlan
+Output [3]: [results#12, n#59L, max_len#61]
+Arguments: isFinalPlan=false
+
+
+[time] flat parquet (no partitions), pushdown ON: median 0.46s  runs ['0.49', '0.45', '0.46']
+[time] year-partitioned parquet: median 0.37s  runs ['0.37', '0.42', '0.36']
+[time] year-partitioned delta silver: median 0.89s  runs ['0.89', '0.94', '0.89']
+
+--- PLAN: flat parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (7)
++- HashAggregate (6)
+   +- Exchange (5)
+      +- HashAggregate (4)
+         +- Project (3)
+            +- Filter (2)
+               +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [results#365, violations#366, inspection_year#371]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections_flat]
+PushedFilters: [IsNotNull(inspection_year), EqualTo(inspection_year,2024)]
+ReadSchema: struct<results:string,violations:string,inspection_year:int>
+
+(2) Filter
+Input [3]: [results#365, violations#366, inspection_year#371]
+Condition : (isnotnull(inspection_year#371) AND (inspection_year#371 = 2024))
+
+(3) Project
+Output [2]: [results#365, violations#366]
+Input [3]: [results#365, violations#366, inspection_year#371]
+
+(4) HashAggregate
+Input [2]: [results#365, violations#366]
+Keys [1]: [results#365]
+Functions [2]: [partial_count(1), partial_max(length(violations#366))]
+Aggregate Attributes [2]: [count#2328L, max#2329]
+Results [3]: [results#365, count#2330L, max#2331]
+
+(5) Exchange
+Input [3]: [results#365, count#2330L, max#2331]
+Arguments: hashpartitioning(results#365, 8), ENSURE_REQUIREMENTS, [plan_id=1128]
+
+(6) HashAggregate
+Input [3]: [results#365, count#2330L, max#2331]
+Keys [1]: [results#365]
+Functions [2]: [count(1), max(length(violations#366))]
+Aggregate Attributes [2]: [count(1)#411L, max(length(violations#366))#413]
+Results [3]: [results#365, count(1)#411L AS n#412L, max(length(violations#366))#413 AS max_len#414]
+
+(7) AdaptiveSparkPlan
+Output [3]: [results#365, n#412L, max_len#414]
+Arguments: isFinalPlan=false
+
+
+
+--- PLAN: partitioned parquet ---
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [results#714, violations#715, inspection_year#720]
+Batched: true
+Location: InMemoryFileIndex [hdfs://namenode:9000/food/parquet/inspections]
+PartitionFilters: [isnotnull(inspection_year#720), (inspection_year#720 = 2024)]
+ReadSchema: struct<results:string,violations:string>
+
+(2) Project
+Output [2]: [results#714, violations#715]
+Input [3]: [results#714, violations#715, inspection_year#720]
+
+(3) HashAggregate
+Input [2]: [results#714, violations#715]
+Keys [1]: [results#714]
+Functions [2]: [partial_count(1), partial_max(length(violations#715))]
+Aggregate Attributes [2]: [count#2332L, max#2333]
+Results [3]: [results#714, count#2334L, max#2335]
+
+(4) Exchange
+Input [3]: [results#714, count#2334L, max#2335]
+Arguments: hashpartitioning(results#714, 8), ENSURE_REQUIREMENTS, [plan_id=1143]
+
+(5) HashAggregate
+Input [3]: [results#714, count#2334L, max#2335]
+Keys [1]: [results#714]
+Functions [2]: [count(1), max(length(violations#715))]
+Aggregate Attributes [2]: [count(1)#760L, max(length(violations#715))#762]
+Results [3]: [results#714, count(1)#760L AS n#761L, max(length(violations#715))#762 AS max_len#763]
+
+(6) AdaptiveSparkPlan
+Output [3]: [results#714, n#761L, max_len#763]
+Arguments: isFinalPlan=false
+
+
+
+--- PLAN: partitioned delta ---
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [results#1117, violations#1118, inspection_year#1113]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_inspections]
+PartitionFilters: [isnotnull(inspection_year#1113), (inspection_year#1113 = 2024)]
+ReadSchema: struct<results:string,violations:string>
+
+(2) Project
+Output [2]: [results#1117, violations#1118]
+Input [3]: [results#1117, violations#1118, inspection_year#1113]
+
+(3) HashAggregate
+Input [2]: [results#1117, violations#1118]
+Keys [1]: [results#1117]
+Functions [2]: [partial_count(1), partial_max(length(violations#1118))]
+Aggregate Attributes [2]: [count#2444L, max#2445]
+Results [3]: [results#1117, count#2446L, max#2447]
+
+(4) Exchange
+Input [3]: [results#1117, count#2446L, max#2447]
+Arguments: hashpartitioning(results#1117, 8), ENSURE_REQUIREMENTS, [plan_id=1190]
+
+(5) HashAggregate
+Input [3]: [results#1117, count#2446L, max#2447]
+Keys [1]: [results#1117]
+Functions [2]: [count(1), max(length(violations#1118))]
+Aggregate Attributes [2]: [count(1)#1175L, max(length(violations#1118))#1177]
+Results [3]: [results#1117, count(1)#1175L AS n#1176L, max(length(violations#1118))#1177 AS max_len#1178]
+
+(6) AdaptiveSparkPlan
+Output [3]: [results#1117, n#1176L, max_len#1178]
+Arguments: isFinalPlan=false
+
+
+flat parquet scan metrics:        numFiles=1, filesSize=102280361
+partitioned parquet scan metrics: numFiles=1, filesSize=6789455, numPartitions=1
+
+==============================================================================
+B. Caching: four queries over the same filtered Silver subset
+==============================================================================
+[time] 4 queries, no cache: median 5.01s  runs ['5.27', '5.01', '4.73']
+[time] materialise cache (one-off): 1.32s
+[time] 4 queries, cached:   median 0.55s  runs ['0.79', '0.51', '0.55']
+
+--- PLAN: query 1 without cache ---
+== Physical Plan ==
+AdaptiveSparkPlan (10)
++- HashAggregate (9)
+   +- Exchange (8)
+      +- HashAggregate (7)
+         +- InMemoryTableScan (1)
+               +- InMemoryRelation (2)
+                     +- * Project (6)
+                        +- * Filter (5)
+                           +- * ColumnarToRow (4)
+                              +- Scan parquet  (3)
+
+
+(1) InMemoryTableScan
+Output [2]: [risk_level#2458, violation_count#2473]
+Arguments: [risk_level#2458, violation_count#2473]
+
+(2) InMemoryRelation
+Arguments: [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473], CachedRDDBuilder(org.apache.spark.sql.execution.columnar.DefaultCachedBatchSerializer@c231b2d,StorageLevel(disk, memory, deserialized, 1 replicas),*(1) Project [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473]
++- *(1) Filter results#2470 IN (Pass,Pass w/ Conditions,Fail)
+   +- *(1) ColumnarToRow
+      +- FileScan parquet [facility_type#2456,risk_level#2458,zip#2462,inspection_type_group#2469,results#2470,violation_count#2473,inspection_year#2466] Batched: true, DataFilters: [results#2470 IN (Pass,Pass w/ Conditions,Fail)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[hdfs://namenode:9000/food/delta/silver_inspections], PartitionFilters: [], PushedFilters: [In(results, [Fail,Pass,Pass w/ Conditions])], ReadSchema: struct<facility_type:string,risk_level:string,zip:string,inspection_type_group:string,results:str...
+,None)
+
+(3) Scan parquet 
+Output [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_inspections]
+PushedFilters: [In(results, [Fail,Pass,Pass w/ Conditions])]
+ReadSchema: struct<facility_type:string,risk_level:string,zip:string,inspection_type_group:string,results:string,violation_count:int>
+
+(4) ColumnarToRow [codegen id : 1]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+
+(5) Filter [codegen id : 1]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+Condition : results#2470 IN (Pass,Pass w/ Conditions,Fail)
+
+(6) Project [codegen id : 1]
+Output [7]: [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+
+(7) HashAggregate
+Input [2]: [risk_level#2458, violation_count#2473]
+Keys [1]: [risk_level#2458]
+Functions [1]: [partial_avg(violation_count#2473)]
+Aggregate Attributes [2]: [sum#6818, count#6819L]
+Results [3]: [risk_level#2458, sum#6820, count#6821L]
+
+(8) Exchange
+Input [3]: [risk_level#2458, sum#6820, count#6821L]
+Arguments: hashpartitioning(risk_level#2458, 8), ENSURE_REQUIREMENTS, [plan_id=3170]
+
+(9) HashAggregate
+Input [3]: [risk_level#2458, sum#6820, count#6821L]
+Keys [1]: [risk_level#2458]
+Functions [1]: [avg(violation_count#2473)]
+Aggregate Attributes [1]: [avg(violation_count#2473)#6709]
+Results [2]: [risk_level#2458, avg(violation_count#2473)#6709 AS avg(violation_count)#6710]
+
+(10) AdaptiveSparkPlan
+Output [2]: [risk_level#2458, avg(violation_count)#6710]
+Arguments: isFinalPlan=false
+
+
+
+--- PLAN: query 1 with cache (InMemoryTableScan) ---
+== Physical Plan ==
+AdaptiveSparkPlan (10)
++- HashAggregate (9)
+   +- Exchange (8)
+      +- HashAggregate (7)
+         +- InMemoryTableScan (1)
+               +- InMemoryRelation (2)
+                     +- * Project (6)
+                        +- * Filter (5)
+                           +- * ColumnarToRow (4)
+                              +- Scan parquet  (3)
+
+
+(1) InMemoryTableScan
+Output [2]: [risk_level#2458, violation_count#2473]
+Arguments: [risk_level#2458, violation_count#2473]
+
+(2) InMemoryRelation
+Arguments: [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473], CachedRDDBuilder(org.apache.spark.sql.execution.columnar.DefaultCachedBatchSerializer@c231b2d,StorageLevel(disk, memory, deserialized, 1 replicas),*(1) Project [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473]
++- *(1) Filter results#2470 IN (Pass,Pass w/ Conditions,Fail)
+   +- *(1) ColumnarToRow
+      +- FileScan parquet [facility_type#2456,risk_level#2458,zip#2462,inspection_type_group#2469,results#2470,violation_count#2473,inspection_year#2466] Batched: true, DataFilters: [results#2470 IN (Pass,Pass w/ Conditions,Fail)], Format: Parquet, Location: PreparedDeltaFileIndex(1 paths)[hdfs://namenode:9000/food/delta/silver_inspections], PartitionFilters: [], PushedFilters: [In(results, [Fail,Pass,Pass w/ Conditions])], ReadSchema: struct<facility_type:string,risk_level:string,zip:string,inspection_type_group:string,results:str...
+,None)
+
+(3) Scan parquet 
+Output [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_inspections]
+PushedFilters: [In(results, [Fail,Pass,Pass w/ Conditions])]
+ReadSchema: struct<facility_type:string,risk_level:string,zip:string,inspection_type_group:string,results:string,violation_count:int>
+
+(4) ColumnarToRow [codegen id : 1]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+
+(5) Filter [codegen id : 1]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+Condition : results#2470 IN (Pass,Pass w/ Conditions,Fail)
+
+(6) Project [codegen id : 1]
+Output [7]: [inspection_year#2466, risk_level#2458, facility_type#2456, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473]
+Input [7]: [facility_type#2456, risk_level#2458, zip#2462, inspection_type_group#2469, results#2470, violation_count#2473, inspection_year#2466]
+
+(7) HashAggregate
+Input [2]: [risk_level#2458, violation_count#2473]
+Keys [1]: [risk_level#2458]
+Functions [1]: [partial_avg(violation_count#2473)]
+Aggregate Attributes [2]: [sum#6938, count#6939L]
+Results [3]: [risk_level#2458, sum#6940, count#6941L]
+
+(8) Exchange
+Input [3]: [risk_level#2458, sum#6940, count#6941L]
+Arguments: hashpartitioning(risk_level#2458, 8), ENSURE_REQUIREMENTS, [plan_id=3183]
+
+(9) HashAggregate
+Input [3]: [risk_level#2458, sum#6940, count#6941L]
+Keys [1]: [risk_level#2458]
+Functions [1]: [avg(violation_count#2473)]
+Aggregate Attributes [1]: [avg(violation_count#2473)#6829]
+Results [2]: [risk_level#2458, avg(violation_count#2473)#6829 AS avg(violation_count)#6830]
+
+(10) AdaptiveSparkPlan
+Output [2]: [risk_level#2458, avg(violation_count)#6830]
+Arguments: isFinalPlan=false
+
+
+cached RDD: Delta Table State with Stats #4 - hdfs://namenode:9000/food/  memSize=0.1 MiB  diskSize=0.0 MiB  partitions=50
+cached RDD: Delta Table State #4 - hdfs://namenode:9000/food/delta/silve  memSize=0.1 MiB  diskSize=0.0 MiB  partitions=50
+cached RDD: *(1) Project [inspection_year#2466, risk_level#2458, facilit  memSize=3.0 MiB  diskSize=0.0 MiB  partitions=4
+
+==============================================================================
+C. Broadcast join: violations (large) x violation dimension (small)
+==============================================================================
+fact rows: 1,033,956   dimension rows: 110
+[time] sort-merge join (broadcast disabled): median 1.59s  runs ['1.55', '1.61', '1.59']
+
+--- PLAN: sort-merge join ---
+== Physical Plan ==
+AdaptiveSparkPlan (16)
++- HashAggregate (15)
+   +- Exchange (14)
+      +- HashAggregate (13)
+         +- Project (12)
+            +- SortMergeJoin Inner (11)
+               :- Sort (5)
+               :  +- Exchange (4)
+               :     +- Project (3)
+               :        +- Filter (2)
+               :           +- Scan parquet  (1)
+               +- Sort (10)
+                  +- Exchange (9)
+                     +- Project (8)
+                        +- Filter (7)
+                           +- Scan ExistingRDD (6)
+
+
+(1) Scan parquet 
+Output [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_number), IsNotNull(code_version)]
+ReadSchema: struct<results:string,code_version:string,violation_number:int>
+
+(2) Filter
+Input [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+Condition : (isnotnull(violation_number#6981) AND isnotnull(code_version#6979))
+
+(3) Project
+Output [3]: [results#6978, code_version#6979, violation_number#6981]
+Input [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+
+(4) Exchange
+Input [3]: [results#6978, code_version#6979, violation_number#6981]
+Arguments: hashpartitioning(code_version#6979, violation_number#6981, 8), ENSURE_REQUIREMENTS, [plan_id=4439]
+
+(5) Sort
+Input [3]: [results#6978, code_version#6979, violation_number#6981]
+Arguments: [code_version#6979 ASC NULLS FIRST, violation_number#6981 ASC NULLS FIRST], false, 0
+
+(6) Scan ExistingRDD
+Output [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+Arguments: [code_version#7392, violation_number#7393, title#7394, category#7395], MapPartitionsRDD[488] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)
+
+(7) Filter
+Input [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+Condition : (isnotnull(code_version#7392) AND isnotnull(violation_number#7393))
+
+(8) Project
+Output [3]: [code_version#7392, violation_number#7393, category#7395]
+Input [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+
+(9) Exchange
+Input [3]: [code_version#7392, violation_number#7393, category#7395]
+Arguments: hashpartitioning(code_version#7392, violation_number#7393, 8), ENSURE_REQUIREMENTS, [plan_id=4440]
+
+(10) Sort
+Input [3]: [code_version#7392, violation_number#7393, category#7395]
+Arguments: [code_version#7392 ASC NULLS FIRST, violation_number#7393 ASC NULLS FIRST], false, 0
+
+(11) SortMergeJoin
+Left keys [2]: [code_version#6979, violation_number#6981]
+Right keys [2]: [code_version#7392, violation_number#7393]
+Join type: Inner
+Join condition: None
+
+(12) Project
+Output [2]: [results#6978, category#7395]
+Input [6]: [results#6978, code_version#6979, violation_number#6981, code_version#7392, violation_number#7393, category#7395]
+
+(13) HashAggregate
+Input [2]: [results#6978, category#7395]
+Keys [1]: [category#7395]
+Functions [2]: [partial_count(1), partial_avg(cast((results#6978 = Fail) as int))]
+Aggregate Attributes [3]: [count#8111L, sum#8112, count#8113L]
+Results [4]: [category#7395, count#8114L, sum#8115, count#8116L]
+
+(14) Exchange
+Input [4]: [category#7395, count#8114L, sum#8115, count#8116L]
+Arguments: hashpartitioning(category#7395, 8), ENSURE_REQUIREMENTS, [plan_id=4447]
+
+(15) HashAggregate
+Input [4]: [category#7395, count#8114L, sum#8115, count#8116L]
+Keys [1]: [category#7395]
+Functions [2]: [count(1), avg(cast((results#6978 = Fail) as int))]
+Aggregate Attributes [2]: [count(1)#7531L, avg(cast((results#6978 = Fail) as int))#7533]
+Results [3]: [category#7395, count(1)#7531L AS citations#7532L, avg(cast((results#6978 = Fail) as int))#7533 AS fail_share#7534]
+
+(16) AdaptiveSparkPlan
+Output [3]: [category#7395, citations#7532L, fail_share#7534]
+Arguments: isFinalPlan=false
+
+
+[time] broadcast hash join (hint): median 1.07s  runs ['1.06', '1.07', '1.12']
+
+--- PLAN: broadcast hash join ---
+== Physical Plan ==
+AdaptiveSparkPlan (13)
++- HashAggregate (12)
+   +- Exchange (11)
+      +- HashAggregate (10)
+         +- Project (9)
+            +- BroadcastHashJoin Inner BuildRight (8)
+               :- Project (3)
+               :  +- Filter (2)
+               :     +- Scan parquet  (1)
+               +- BroadcastExchange (7)
+                  +- Project (6)
+                     +- Filter (5)
+                        +- Scan ExistingRDD (4)
+
+
+(1) Scan parquet 
+Output [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_number), IsNotNull(code_version)]
+ReadSchema: struct<results:string,code_version:string,violation_number:int>
+
+(2) Filter
+Input [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+Condition : (isnotnull(violation_number#6981) AND isnotnull(code_version#6979))
+
+(3) Project
+Output [3]: [results#6978, code_version#6979, violation_number#6981]
+Input [4]: [results#6978, code_version#6979, violation_number#6981, inspection_year#6975]
+
+(4) Scan ExistingRDD
+Output [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+Arguments: [code_version#7392, violation_number#7393, title#7394, category#7395], MapPartitionsRDD[488] at applySchemaToPythonRDD at NativeMethodAccessorImpl.java:0, ExistingRDD, UnknownPartitioning(0)
+
+(5) Filter
+Input [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+Condition : (isnotnull(code_version#7392) AND isnotnull(violation_number#7393))
+
+(6) Project
+Output [3]: [code_version#7392, violation_number#7393, category#7395]
+Input [4]: [code_version#7392, violation_number#7393, title#7394, category#7395]
+
+(7) BroadcastExchange
+Input [3]: [code_version#7392, violation_number#7393, category#7395]
+Arguments: HashedRelationBroadcastMode(List(input[0, string, true], input[1, int, true]),false), [plan_id=5100]
+
+(8) BroadcastHashJoin
+Left keys [2]: [code_version#6979, violation_number#6981]
+Right keys [2]: [code_version#7392, violation_number#7393]
+Join type: Inner
+Join condition: None
+
+(9) Project
+Output [2]: [results#6978, category#7395]
+Input [6]: [results#6978, code_version#6979, violation_number#6981, code_version#7392, violation_number#7393, category#7395]
+
+(10) HashAggregate
+Input [2]: [results#6978, category#7395]
+Keys [1]: [category#7395]
+Functions [2]: [partial_count(1), partial_avg(cast((results#6978 = Fail) as int))]
+Aggregate Attributes [3]: [count#8725L, sum#8726, count#8727L]
+Results [4]: [category#7395, count#8728L, sum#8729, count#8730L]
+
+(11) Exchange
+Input [4]: [category#7395, count#8728L, sum#8729, count#8730L]
+Arguments: hashpartitioning(category#7395, 8), ENSURE_REQUIREMENTS, [plan_id=5105]
+
+(12) HashAggregate
+Input [4]: [category#7395, count#8728L, sum#8729, count#8730L]
+Keys [1]: [category#7395]
+Functions [2]: [count(1), avg(cast((results#6978 = Fail) as int))]
+Aggregate Attributes [2]: [count(1)#8145L, avg(cast((results#6978 = Fail) as int))#8147]
+Results [3]: [category#7395, count(1)#8145L AS citations#8146L, avg(cast((results#6978 = Fail) as int))#8147 AS fail_share#8148]
+
+(13) AdaptiveSparkPlan
+Output [3]: [category#7395, citations#8146L, fail_share#8148]
+Arguments: isFinalPlan=false
+
+
+
+--- join result ---
++--------------+---------+-------------------+
+|      category|citations|         fail_share|
++--------------+---------+-------------------+
+|   Cleanliness|   466791|  0.318204506942079|
+|         Other|   343474| 0.3659432737266867|
+|     Personnel|    90531| 0.4054301841358209|
+|   Temperature|    61245|0.45936811168258634|
+|         Pests|    46250| 0.8091243243243244|
+|Administrative|    25665|  0.322423533995714|
++--------------+---------+-------------------+
+
+
+==============================================================================
+D. Shuffle partitions: 200 (Spark default) vs 8, AQE coalescing off
+==============================================================================
+[time] groupBy with 200 shuffle partitions: median 1.55s  runs ['1.58', '1.54', '1.55']
+output partitions: 200
+[time] groupBy with 8 shuffle partitions: median 0.74s  runs ['0.69', '0.77', '0.74']
+output partitions: 8
+
+--- PLAN: 200 partitions ---
+== Physical Plan ==
+* HashAggregate (6)
++- Exchange (5)
+   +- * HashAggregate (4)
+      +- * Filter (3)
+         +- * ColumnarToRow (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [2]: [violation_number#6981, inspection_year#6975]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_number)]
+ReadSchema: struct<violation_number:int>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+
+(3) Filter [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+Condition : isnotnull(violation_number#6981)
+
+(4) HashAggregate [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+Keys [2]: [violation_number#6981, inspection_year#6975]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#9305L]
+Results [3]: [violation_number#6981, inspection_year#6975, count#9306L]
+
+(5) Exchange
+Input [3]: [violation_number#6981, inspection_year#6975, count#9306L]
+Arguments: hashpartitioning(violation_number#6981, inspection_year#6975, 200), ENSURE_REQUIREMENTS, [plan_id=5527]
+
+(6) HashAggregate [codegen id : 2]
+Input [3]: [violation_number#6981, inspection_year#6975, count#9306L]
+Keys [2]: [violation_number#6981, inspection_year#6975]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#8839L]
+Results [3]: [violation_number#6981, inspection_year#6975, count(1)#8839L AS count(1)#8840L]
+
+
+
+--- PLAN: 8 partitions ---
+== Physical Plan ==
+* HashAggregate (6)
++- Exchange (5)
+   +- * HashAggregate (4)
+      +- * Filter (3)
+         +- * ColumnarToRow (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [2]: [violation_number#6981, inspection_year#6975]
+Batched: true
+Location: PreparedDeltaFileIndex [hdfs://namenode:9000/food/delta/silver_violations]
+PushedFilters: [IsNotNull(violation_number)]
+ReadSchema: struct<violation_number:int>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+
+(3) Filter [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+Condition : isnotnull(violation_number#6981)
+
+(4) HashAggregate [codegen id : 1]
+Input [2]: [violation_number#6981, inspection_year#6975]
+Keys [2]: [violation_number#6981, inspection_year#6975]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#9785L]
+Results [3]: [violation_number#6981, inspection_year#6975, count#9786L]
+
+(5) Exchange
+Input [3]: [violation_number#6981, inspection_year#6975, count#9786L]
+Arguments: hashpartitioning(violation_number#6981, inspection_year#6975, 8), ENSURE_REQUIREMENTS, [plan_id=5797]
+
+(6) HashAggregate [codegen id : 2]
+Input [3]: [violation_number#6981, inspection_year#6975, count#9786L]
+Keys [2]: [violation_number#6981, inspection_year#6975]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#9319L]
+Results [3]: [violation_number#6981, inspection_year#6975, count(1)#9319L AS count(1)#9320L]
+
+

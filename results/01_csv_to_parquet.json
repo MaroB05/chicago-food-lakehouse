@@ -1,0 +1,97 @@
+{
+  "timings": {
+    "csv full count": 6.508,
+    "write parquet partitioned by year (snappy)": 11.06,
+    "write parquet flat (snappy)": 5.338
+  },
+  "csv_rows": 319710,
+  "csv_partitions": 1,
+  "date_range": [
+    "2010-01-04",
+    "2026-12-09"
+  ],
+  "storage_bytes": {
+    "csv": 357945355,
+    "parquet_partitioned_snappy": 114147157,
+    "parquet_flat_snappy": 102280361
+  },
+  "parquet_partitioned_files": 18,
+  "query_timings": {
+    "Q1 outcomes per year": {
+      "csv": {
+        "median_s": 2.23,
+        "runs_s": [
+          2.448,
+          2.161,
+          2.23
+        ]
+      },
+      "parquet": {
+        "median_s": 0.575,
+        "runs_s": [
+          0.658,
+          0.575,
+          0.475
+        ]
+      }
+    },
+    "Q2 high-risk fail rate by facility type": {
+      "csv": {
+        "median_s": 1.991,
+        "runs_s": [
+          1.991,
+          1.917,
+          2.002
+        ]
+      },
+      "parquet": {
+        "median_s": 0.607,
+        "runs_s": [
+          0.607,
+          0.673,
+          0.546
+        ]
+      }
+    },
+    "Q3 2024 failures by zip": {
+      "csv": {
+        "median_s": 1.9,
+        "runs_s": [
+          1.9,
+          1.874,
+          1.914
+        ]
+      },
+      "parquet": {
+        "median_s": 0.241,
+        "runs_s": [
+          0.24,
+          0.241,
+          0.27
+        ]
+      }
+    }
+  },
+  "codecs": {
+    "uncompressed": {
+      "bytes": 291546351,
+      "write_s": 3.902,
+      "scan_median_s": 2.4
+    },
+    "snappy": {
+      "bytes": 102280361,
+      "write_s": 4.543,
+      "scan_median_s": 2.387
+    },
+    "gzip": {
+      "bytes": 58624653,
+      "write_s": 12.341,
+      "scan_median_s": 2.682
+    },
+    "zstd": {
+      "bytes": 51724447,
+      "write_s": 3.631,
+      "scan_median_s": 2.262
+    }
+  }
+}

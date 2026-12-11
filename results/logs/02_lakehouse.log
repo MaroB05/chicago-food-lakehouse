@@ -1,0 +1,263 @@
+:: loading settings :: url = jar:file:/opt/spark/jars/ivy-2.5.1.jar!/org/apache/ivy/core/settings/ivysettings.xml
+Ivy Default Cache set to: /opt/work/.ivy2/cache
+The jars for the packages stored in: /opt/work/.ivy2/jars
+io.delta#delta-spark_2.12 added as a dependency
+:: resolving dependencies :: org.apache.spark#spark-submit-parent-f0c079da-a920-4134-af04-306bb65fdfc4;1.0
+	confs: [default]
+	found io.delta#delta-spark_2.12;3.2.1 in central
+	found io.delta#delta-storage;3.2.1 in central
+	found org.antlr#antlr4-runtime;4.9.3 in central
+:: resolution report :: resolve 127ms :: artifacts dl 5ms
+	:: modules in use:
+	io.delta#delta-spark_2.12;3.2.1 from central in [default]
+	io.delta#delta-storage;3.2.1 from central in [default]
+	org.antlr#antlr4-runtime;4.9.3 from central in [default]
+	---------------------------------------------------------------------
+	|                  |            modules            ||   artifacts   |
+	|       conf       | number| search|dwnlded|evicted|| number|dwnlded|
+	---------------------------------------------------------------------
+	|      default     |   3   |   0   |   0   |   0   ||   3   |   0   |
+	---------------------------------------------------------------------
+:: retrieving :: org.apache.spark#spark-submit-parent-f0c079da-a920-4134-af04-306bb65fdfc4
+	confs: [default]
+	0 artifacts copied, 3 already retrieved (0kB/4ms)
+
+==============================================================================
+BRONZE: raw records from Parquet + ingestion metadata (append-only)
+==============================================================================
+[time] bronze write: 19.90 s
+19:23:18.290 [Thread-6] WARN  org.apache.spark.sql.catalyst.util.SparkStringUtils - Truncated the string representation of a plan since it was too large. This behavior can be adjusted by setting 'spark.sql.debug.maxToStringFields'.
+Bronze rows from the city's file: 319,710
+
+==============================================================================
+BRONZE: APPEND synthetic faulty feed (to exercise data-quality rules)
+==============================================================================
+
+--- Bronze rows per batch ---
++---------------------+------+
+|            _batch_id| count|
++---------------------+------+
+|            full-load|319710|
+|synthetic-faulty-feed|   530|
++---------------------+------+
+
+
+--- Bronze history ---
++-------+---------+----------------------------------------------------------------------+
+|version|operation|                                                      operationMetrics|
++-------+---------+----------------------------------------------------------------------+
+|      1|    WRITE|       {numFiles -> 8, numOutputRows -> 530, numOutputBytes -> 293377}|
+|      0|    WRITE|{numFiles -> 17, numOutputRows -> 319710, numOutputBytes -> 114166306}|
++-------+---------+----------------------------------------------------------------------+
+
+Bronze rows: 320,240
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- license_no: integer (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_date: string (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- location: string (nullable = true)
+ |-- inspection_dt: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+ |-- _ingested_at: timestamp (nullable = true)
+ |-- _source_file: string (nullable = true)
+ |-- _batch_id: string (nullable = true)
+
+
+==============================================================================
+SILVER: cleaned, typed, deduplicated, violations parsed
+==============================================================================
+
+--- Data quality results ---
++------------------------------+--------+--------------+-------------+----------+
+|rule                          |severity|failed_records|total_records|failed_pct|
++------------------------------+--------+--------------+-------------+----------+
+|inspection_id_missing         |critical|20            |320240       |0.006     |
+|inspection_date_invalid       |critical|40            |320240       |0.012     |
+|result_invalid                |critical|20            |320240       |0.006     |
+|dba_name_missing              |critical|20            |320240       |0.006     |
+|license_missing_or_zero       |warning |865           |320240       |0.27      |
+|zip_missing_or_invalid        |warning |72            |320240       |0.022     |
+|geo_missing_or_outside_chicago|warning |1066          |320240       |0.333     |
+|risk_unknown                  |warning |90            |320240       |0.028     |
+|facility_type_unknown         |warning |5365          |320240       |1.675     |
+|violation_unparsed            |warning |0             |320240       |0.0       |
+|duplicate_inspection_id_rows  |dedup   |529           |320240       |0.165     |
+|exact_duplicate_rows          |dedup   |300           |320240       |0.094     |
++------------------------------+--------+--------------+-------------+----------+
+
+[time] silver write: 37.60 s
+[time] quarantine write: 2.95 s
+Silver rows: 319,710   Quarantined: 100   Removed as duplicates: 430
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- license_no: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- aka_name: string (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk: string (nullable = true)
+ |-- risk_level: string (nullable = true)
+ |-- address: string (nullable = true)
+ |-- city: string (nullable = true)
+ |-- state: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- latitude: double (nullable = true)
+ |-- longitude: double (nullable = true)
+ |-- inspection_dt: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+ |-- inspection_month: integer (nullable = true)
+ |-- inspection_type: string (nullable = true)
+ |-- inspection_type_group: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violations: string (nullable = true)
+ |-- violation_items: array (nullable = true)
+ |    |-- element: struct (containsNull = true)
+ |    |    |-- number: integer (nullable = true)
+ |    |    |-- title: string (nullable = true)
+ |    |    |-- comments: string (nullable = true)
+ |-- violation_count: integer (nullable = true)
+ |-- violation_numbers: array (nullable = true)
+ |    |-- element: integer (containsNull = true)
+ |-- code_version: string (nullable = true)
+ |-- dq_warnings: array (nullable = true)
+ |    |-- element: string (containsNull = true)
+
+
+--- Quarantine reasons ---
++-----------------------+-----+
+|                 reason|count|
++-----------------------+-----+
+|         result_invalid|   20|
+|  inspection_id_missing|   20|
+|inspection_date_invalid|   40|
+|       dba_name_missing|   20|
++-----------------------+-----+
+
+
+--- Quarantine sample ---
++-------------+--------+---------------+------------------+------------------+
+|inspection_id|dba_name|inspection_date|           results|         dq_errors|
++-------------+--------+---------------+------------------+------------------+
+|      2609901|    NULL|     01/02/2025|   Out of Business|[dba_name_missing]|
+|      2609903|    NULL|     01/02/2025|              Pass|[dba_name_missing]|
+|      2609904|    NULL|     01/02/2025|   Out of Business|[dba_name_missing]|
+|      2609905|    NULL|     01/02/2025|              Pass|[dba_name_missing]|
+|      2609906|    NULL|     01/02/2025|              Fail|[dba_name_missing]|
+|      2609907|    NULL|     01/02/2025|              Pass|[dba_name_missing]|
+|      2609908|    NULL|     01/02/2025|              Fail|[dba_name_missing]|
+|      2609909|    NULL|     01/02/2025|Pass w/ Conditions|[dba_name_missing]|
+|      2609910|    NULL|     01/02/2025|              Pass|[dba_name_missing]|
+|      2609911|    NULL|     01/02/2025|              Pass|[dba_name_missing]|
++-------------+--------+---------------+------------------+------------------+
+only showing top 10 rows
+
+Re-published rows kept in Silver with the correction: 100 of 100
+Faulty-feed rows normalised (city 'chicagochicago' -> CHICAGO, '  RESTAURANT ' -> Restaurant):
+
+--- normalised sample ---
++-------------+-------------+-------+-----+-----------+
+|inspection_id|facility_type|city   |zip  |dq_warnings|
++-------------+-------------+-------+-----+-----------+
+|2609906      |Restaurant   |CHICAGO|60643|[]         |
+|2609912      |Restaurant   |CHICAGO|60611|[]         |
+|2609918      |Restaurant   |CHICAGO|60608|[]         |
++-------------+-------------+-------+-----+-----------+
+only showing top 3 rows
+
+
+--- Silver: violations parsed (sample) ---
++-------------+------------------+---------------+--------------------------------------+--------------------------------------------------+
+|inspection_id|           results|violation_count|                     violation_numbers|                             first_violation_title|
++-------------+------------------+---------------+--------------------------------------+--------------------------------------------------+
+|      2015566|Pass w/ Conditions|              3|                            [3, 5, 58]|MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLO...|
+|      2015567|              Fail|              7|                  [10, 38, 47, 51, 55]|ADEQUATE HANDWASHING SINKS PROPERLY SUPPLIED AN...|
+|      2015569|          No Entry|             10|[3, 5, 41, 45, 47, 49, 55, 56, 58, 60]|MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLO...|
+|      2015575|Pass w/ Conditions|              6|                [3, 5, 10, 49, 53, 55]|MANAGEMENT, FOOD EMPLOYEE AND CONDITIONAL EMPLO...|
+|      2015581|              Pass|              3|                              [55, 58]| PHYSICAL FACILITIES INSTALLED, MAINTAINED & CLEAN|
++-------------+------------------+---------------+--------------------------------------+--------------------------------------------------+
+only showing top 5 rows
+
+
+--- Silver: normalised risk ---
++---------------+----------+------+
+|           risk|risk_level| count|
++---------------+----------+------+
+|           NULL|   Unknown|    89|
+|            All|       All|    91|
+|  Risk 1 (High)|      High|238202|
+|Risk 2 (Medium)|    Medium| 56601|
+|   Risk 3 (Low)|       Low| 24727|
++---------------+----------+------+
+
+
+--- Silver: inspection type groups ---
++------------------------+------+
+|   inspection_type_group| count|
++------------------------+------+
+|                 Canvass|164724|
+|           Re-inspection| 61636|
+|                 License| 43535|
+|               Complaint| 40227|
+|                   Other|  8557|
+|Suspected Food Poisoning|  1030|
+|                 Unknown|     1|
++------------------------+------+
+
+
+==============================================================================
+SILVER constraints
+==============================================================================
+
+--- Silver CHECK constraints ---
++-----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+|key                                      |value                                                                                                                        |
++-----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+|delta.constraints.date_not_null          |inspection_dt IS NOT NULL                                                                                                    |
+|delta.constraints.id_not_null            |inspection_id IS NOT NULL                                                                                                    |
+|delta.constraints.non_negative_violations|violation_count >= 0                                                                                                         |
+|delta.constraints.valid_result           |results IN ( 'Pass' , 'Pass w/ Conditions' , 'Fail' , 'No Entry' , 'Not Ready' , 'Out of Business' , 'Business Not Located' )|
++-----------------------------------------+-----------------------------------------------------------------------------------------------------------------------------+
+
+[time] silver_violations write: 8.18 s
+Silver violation rows: 1,033,956
+
+==============================================================================
+GOLD: analytical tables
+==============================================================================
+gold_kpi_summary: 1 rows, 5.7 KiB
+gold_outcomes_by_month: 204 rows, 8.4 KiB
+gold_outcomes_by_risk: 5 rows, 3.7 KiB
+gold_outcomes_by_facility_type: 11 rows, 3.1 KiB
+gold_outcomes_by_zip: 58 rows, 4.7 KiB
+gold_outcomes_by_inspection_type: 7 rows, 2.5 KiB
+gold_top_violations: 110 rows, 9.9 KiB
+gold_repeat_failures: 49,468 rows, 957.4 KiB
+
+--- gold_kpi_summary ---
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+|inspections|establishments|pass_rate_pct|fail_rate_pct|conditional_pass_pct|avg_violations_per_inspection|avg_violations_failed|reinspection_pass_rate_pct|complaint_fail_rate_pct|canvass_fail_rate_pct|
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+|274366     |44121         |77.57        |22.43        |17.24               |3.75                         |6.25                 |90.22                     |29.95                  |22.63                |
++-----------+--------------+-------------+-------------+--------------------+-----------------------------+---------------------+--------------------------+-----------------------+---------------------+
+
+
+==============================================================================
+Layer sizes in HDFS (one replica)
+==============================================================================
+bronze                  109.2 MiB
+silver                  183.3 MiB
+silver_violations        79.9 MiB
+quarantine                0.1 MiB
+gold (all)                1.0 MiB

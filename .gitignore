@@ -1,0 +1,15 @@
+# downloaded dataset and generated data files are never committed
+data/
+*.zip
+food_inspections*.csv
+*.parquet
+_delta_log/
+spark-warehouse/
+metastore_db/
+derby.log
+.ivy2/
+
+# local tooling
+.venv/
+__pycache__/
+*.pyc

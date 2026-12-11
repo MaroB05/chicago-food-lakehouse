@@ -1,0 +1,7 @@
+batch_id,start_date,end_date,mode,inserted,updated,quarantined,table_rows,table_version,processed_at
+b1,2010-01-01,2017-12-31,initial load,163484,0,0,163484,0,2026-12-11 19:48:37.760000
+b2,2018-01-01,2021-12-31,incremental merge,67234,0,0,230718,1,2026-12-11 19:48:59.402000
+b3,2022-01-01,2024-12-31,incremental merge,54425,0,0,285143,2,2026-12-11 19:49:16.762000
+b4,2025-01-01,2099-12-31,incremental merge,34567,0,0,319710,3,2026-12-11 19:49:30.850000
+b3,2022-01-01,2024-12-31,"re-run: no changes, no commit",0,0,0,319710,3,2026-12-11 19:49:42.976000
+b4,2025-01-01,2099-12-31,"re-run: no changes, no commit",0,0,0,319710,3,2026-12-11 19:49:52.087000

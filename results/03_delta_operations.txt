@@ -1,0 +1,129 @@
+
+==============================================================================
+v0  CREATE: first half of 2025
+==============================================================================
+rows after v0: 9,925
+
+==============================================================================
+v1  APPEND: second half of 2025
+==============================================================================
+rows after v1 (append): 19,205
+
+==============================================================================
+v2  MERGE: corrections for existing ids + brand-new inspections (upsert)
+==============================================================================
+source rows: 65 (25 corrections, 40 new)
+rows after v2 (merge): 19,245
+MERGE metrics: numSourceRows=65, numTargetRowsUpdated=25, numTargetRowsInserted=40, numTargetRowsDeleted=0
+
+==============================================================================
+v3  SCHEMA EVOLUTION: append rows carrying a new column
+==============================================================================
+Without mergeSchema the write is REJECTED (schema enforcement):
+  [_LEGACY_ERROR_TEMP_DELTA_0007] A schema mismatch detected when writing to the Delta table (Table ID: 4d9d405e-f928-4239-9065-293f782cc4e3).
+rows after v3: 19,255
+root
+ |-- inspection_id: integer (nullable = true)
+ |-- license_no: integer (nullable = true)
+ |-- dba_name: string (nullable = true)
+ |-- facility_type: string (nullable = true)
+ |-- risk_level: string (nullable = true)
+ |-- zip: string (nullable = true)
+ |-- inspection_dt: date (nullable = true)
+ |-- inspection_year: integer (nullable = true)
+ |-- inspection_type_group: string (nullable = true)
+ |-- results: string (nullable = true)
+ |-- violation_count: integer (nullable = true)
+ |-- inspector_note: string (nullable = true)
+
+
+--- new column: old rows read as NULL, new rows have the value ---
++-------------------+-----+
+|     inspector_note|count|
++-------------------+-----+
+|               NULL|19245|
+|follow-up scheduled|   10|
++-------------------+-----+
+
+
+==============================================================================
+v4  CONSTRAINT: CHECK (violation_count >= 0 AND results IS NOT NULL)
+==============================================================================
+Invalid append REJECTED by constraint:
+  : org.apache.spark.sql.delta.schema.DeltaInvariantViolationException: [DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint valid_row ((violation_count >= 0) AND (results IS NOT NULL)) violated by row with values:
+rows after rejected write (unchanged): 19,255
+Silver rejected results='Maybe':
+  : org.apache.spark.sql.delta.schema.DeltaInvariantViolationException: [DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint valid_result (results IN ('Pass', 'Pass w/ Conditions', 'Fail', 'No Entry', 'Not Ready', 'Out of Business', 'Business Not Located')) violated by row with values:
+rows after DELETE of 'Out of Business': 17,969
+
+==============================================================================
+TABLE HISTORY
+==============================================================================
+
+--- history ---
++-------+-----------------------+--------------+--------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|version|              timestamp|     operation|                                                                                           operationParameters|                                                                                              operationMetrics|
++-------+-----------------------+--------------+--------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+|      5|2026-12-11 19:27:14.192|        DELETE|                                                           {predicate -> ["(results#6076 = Out of Business)"]}|{numRemovedFiles -> 6, numRemovedBytes -> 499064, numCopiedRows -> 17969, numDeletionVectorsAdded -> 0, num...|
+|      4|2026-12-11 19:27:06.807|ADD CONSTRAINT|                                     {name -> valid_row, expr -> violation_count >= 0 AND results IS NOT NULL}|                                                                                                            {}|
+|      3|2026-12-11 19:27:02.309|         WRITE|                                                                           {mode -> Append, partitionBy -> []}|                                                  {numFiles -> 1, numOutputRows -> 10, numOutputBytes -> 4038}|
+|      2|2026-12-11 19:26:58.609|         MERGE|{predicate -> ["(inspection_id#2158 = inspection_id#2032)"], matchedPredicates -> [{"actionType":"update"}]...|{numTargetRowsCopied -> 4942, numTargetRowsDeleted -> 0, numTargetFilesAdded -> 2, numTargetBytesAdded -> 1...|
+|      1| 2026-12-11 19:26:49.24|         WRITE|                                                                           {mode -> Append, partitionBy -> []}|                                              {numFiles -> 2, numOutputRows -> 9280, numOutputBytes -> 238332}|
+|      0|2026-12-11 19:26:41.983|         WRITE|                                                   {mode -> ErrorIfExists, partitionBy -> ["inspection_year"]}|                                              {numFiles -> 2, numOutputRows -> 9925, numOutputBytes -> 252493}|
++-------+-----------------------+--------------+--------------------------------------------------------------------------------------------------------------+--------------------------------------------------------------------------------------------------------------+
+
+
+==============================================================================
+TIME TRAVEL
+==============================================================================
+versionAsOf 0: 9,925 rows
+versionAsOf 1: 19,205 rows
+versionAsOf 2: 19,245 rows
+versionAsOf 3: 19,255 rows
+versionAsOf 4: 19,255 rows
+versionAsOf 5: 17,969 rows
+timestampAsOf '2026-12-11 19:26:41.983000' (just after v0): 9,925 rows
+
+--- inspection_id 2609946 at v1 (before MERGE) ---
++-------------+------------------+---------------+
+|inspection_id|           results|violation_count|
++-------------+------------------+---------------+
+|      2609946|Pass w/ Conditions|             13|
++-------------+------------------+---------------+
+
+
+--- inspection_id 2609946 now (after MERGE) ---
++-------------+-------+---------------+
+|inspection_id|results|violation_count|
++-------------+-------+---------------+
+|      2609946|   Pass|              0|
++-------------+-------+---------------+
+
+
+--- SQL time travel: SELECT ... VERSION AS OF 0 ---
++------------------------+----+
+|   inspection_type_group|   n|
++------------------------+----+
+|                 Canvass|5352|
+|           Re-inspection|1766|
+|                 License|1218|
+|               Complaint| 998|
+|                   Other| 588|
+|Suspected Food Poisoning|   3|
++------------------------+----+
+
+
+==============================================================================
+RESTORE to version 1 (undo merge, schema change and delete)
+==============================================================================
+rows after RESTORE: 19,205  (equals v1)
+
+--- history (latest 3) ---
++-------+--------------+-------------------------------------------------------------------------+
+|version|     operation|                                                      operationParameters|
++-------+--------------+-------------------------------------------------------------------------+
+|      6|       RESTORE|                                        {version -> 1, timestamp -> NULL}|
+|      5|        DELETE|                      {predicate -> ["(results#6076 = Out of Business)"]}|
+|      4|ADD CONSTRAINT|{name -> valid_row, expr -> violation_count >= 0 AND results IS NOT NULL}|
++-------+--------------+-------------------------------------------------------------------------+
+

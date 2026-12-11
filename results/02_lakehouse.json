@@ -1,0 +1,12 @@
+{
+  "timings": {
+    "bronze write": 19.901,
+    "silver write": 37.597,
+    "quarantine write": 2.948,
+    "silver_violations write": 8.175
+  },
+  "bronze_rows": 320240,
+  "silver_rows": 319710,
+  "quarantine_rows": 100,
+  "duplicates_removed": 430
+}
